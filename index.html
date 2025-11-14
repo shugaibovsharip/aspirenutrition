@@ -1,44 +1,230 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ASPIRENUTRITION — Каталог</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ASPIRENUTRITION — TG Shop Lite</title>
+  <style>
+    :root{--bg:#f5f6f8;--card:#fff;--accent:#1473e6;--muted:#666;--maxw:720px;--radius:14px}
+    *{box-sizing:border-box}
+    body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;margin:0;background:var(--bg);color:#111;display:flex;justify-content:center;padding:18px}
+    .app{width:100%;max-width:var(--maxw)}
+    .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 6px}
+    .brand h1{margin:0;font-size:20px}
+    .brand p{margin:0;color:var(--muted);font-size:13px}
+    .cats{display:flex;gap:8px;overflow:auto;padding:10px 6px}
+    .cat{flex:0 0 auto;padding:8px 12px;background:var(--card);border-radius:999px;border:1px solid rgba(0,0,0,0.04);font-size:14px;cursor:pointer}
+    .cat.active{background:var(--accent);color:#fff}
+    .grid{display:flex;flex-direction:column;gap:12px;padding:8px}
+
+    .product{display:flex;gap:12px;background:var(--card);border-radius:12px;padding:12px;box-shadow:0 6px 18px rgba(20,20,20,0.06);align-items:center}
+    .product img{width:120px;height:120px;object-fit:cover;border-radius:10px;flex-shrink:0}
+    .pinfo{flex:1}
+    .pinfo h3{margin:0 0 6px 0;font-size:16px}
+    .pmeta{color:var(--muted);font-size:13px}
+    .pprice{font-weight:700;margin-top:8px;font-size:16px}
+    .btn-order{display:inline-block;padding:8px 12px;border-radius:10px;background:var(--accent);color:#fff;text-decoration:none}
+
+    /* modal full screen */
+    .modal{display:none;position:fixed;inset:0;z-index:60}
+    .modal[aria-hidden="false"]{display:block}
+    .back{position:absolute;inset:0;background:rgba(0,0,0,0.35)}
+    .dialog{position:relative;margin:40px auto;max-width:740px;background:#fff;border-radius:12px;padding:18px;overflow:auto;max-height:80vh}
+    .dialog .toprow{display:flex;gap:12px}
+    .dialog img{width:240px;height:240px;object-fit:cover;border-radius:10px}
+    .dialog .info{flex:1}
+    .close{position:absolute;right:12px;top:8px;border:0;background:transparent;font-size:24px;cursor:pointer}
+
+    @media(max-width:640px){
+      .dialog{margin:16px;padding:12px}
+      .dialog .toprow{flex-direction:column;align-items:center}
+      .dialog img{width:100%;height:auto}
+      .product img{width:96px;height:96px}
+    }
+
+    /* small helpers */
+    .muted{color:var(--muted)}
+  </style>
 </head>
 <body>
-
-    <h1>ASPIRENUTRITION</h1>
-    <p class="subtitle">Каталог спортивного питания</p>
-
-    <div id="catalog">
-
-        <div class="item">
-            <img src="https://via.placeholder.com/400x300" alt="product">
-            <h2>Optimum Nutrition Whey Gold</h2>
-            <p>💪 Для: набора мышечной массы<br>
-               ⚖️ Вес: 2.27 кг<br>
-               💰 Цена: 7490 ₽</p>
-        </div>
-
-        <div class="item">
-            <img src="https://via.placeholder.com/400x300" alt="product">
-            <h2>Creatine Monohydrate</h2>
-            <p>💪 Для: силы и выносливости<br>
-               ⚖️ Вес: 300 г<br>
-               💰 Цена: 1890 ₽</p>
-        </div>
-
-        <div class="item">
-            <img src="https://via.placeholder.com/400x300" alt="product">
-            <h2>BCAA 2:1:1</h2>
-            <p>💪 Для: восстановления<br>
-               ⚖️ Вес: 250 г<br>
-               💰 Цена: 1590 ₽</p>
-        </div>
-
+  <div class="app" role="application">
+    <div class="top">
+      <div class="brand">
+        <h1>ASPIRENUTRITION</h1>
+        <p>Каталог — TG Shop Lite</p>
+      </div>
+      <div class="search">
+        <input id="search" placeholder="Поиск (название, описание)" style="padding:8px 10px;border-radius:10px;border:1px solid #e3e6ea;background:#fff;min-width:180px"> 
+      </div>
     </div>
 
-    <script src="script.js"></script>
+    <div id="cats" class="cats" aria-hidden="false"></div>
+
+    <div id="grid" class="grid" role="list"></div>
+  </div>
+
+  <!-- modal -->
+  <div id="modal" class="modal" aria-hidden="true">
+    <div class="back" id="backdrop"></div>
+    <div class="dialog" role="dialog" aria-modal="true">
+      <button id="closeDialog" class="close">×</button>
+      <div class="toprow">
+        <img id="dlgImg" src="" alt="">
+        <div class="info">
+          <h2 id="dlgTitle"></h2>
+          <p id="dlgDesc" class="muted"></p>
+          <ul id="dlgMeta" class="muted" style="padding-left:18px;margin-top:8px"></ul>
+          <div style="margin-top:12px">
+            <div id="dlgPrice" style="font-weight:700;font-size:18px"></div>
+            <a id="dlgOrder" class="btn-order" style="margin-left:8px" href="#">Написать</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // TG Shop Lite — single file
+    // Категории: пользователь указал
+    const CATEGORIES = [
+      'Все',
+      'Спортивное питание',
+      'Витамины и минералы',
+      'Аминокислоты',
+      'Натуральное'
+    ];
+
+    // Пример товаров — добавляй/меняй здесь
+    const products = [
+      {
+        id:'p1',
+        name:'Whey Protein 2.2 кг',
+        category:'Спортивное питание',
+        price:7490,
+        currency:'₽',
+        img:'https://via.placeholder.com/800x800?text=Whey',
+        weight:'2.2 кг',
+        desc:'Сывороточный протеин для набора мышечной массы. Вкусы: шоколад, ваниль.'
+      },
+      {
+        id:'p2',
+        name:'Комплекс витаминов A-Z',
+        category:'Витамины и минералы',
+        price:1290,
+        currency:'₽',
+        img:'https://via.placeholder.com/800x800?text=Vitamins',
+        weight:'60 таб',
+        desc:'Полный комплекс витаминов и минералов для поддержки организма.'
+      },
+      {
+        id:'p3',
+        name:'BCAA 2:1:1 400 г',
+        category:'Аминокислоты',
+        price:1590,
+        currency:'₽',
+        img:'https://via.placeholder.com/800x800?text=BCAA',
+        weight:'400 г',
+        desc:'Aминокислоты для восстановления и уменьшения усталости.'
+      },
+      {
+        id:'p4',
+        name:'Натуральный экстракт куркумы',
+        category:'Натуральное',
+        price:990,
+        currency:'₽',
+        img:'https://via.placeholder.com/800x800?text=Turmeric',
+        weight:'90 кап',
+        desc:'Натуральная добавка для поддержки суставов и иммунитета.'
+      }
+    ];
+
+    // --- helpers ---
+    const grid = document.getElementById('grid');
+    const catsWrap = document.getElementById('cats');
+    const search = document.getElementById('search');
+
+    function initCats(){
+      CATEGORIES.forEach((c)=>{
+        const el = document.createElement('button');
+        el.className='cat';
+        el.textContent=c;
+        el.dataset.cat=c;
+        if(c==='Все') el.classList.add('active');
+        el.addEventListener('click',()=>{
+          document.querySelectorAll('.cat').forEach(x=>x.classList.remove('active'));
+          el.classList.add('active');
+          render();
+        });
+        catsWrap.appendChild(el);
+      });
+    }
+
+    function formatPrice(p){return p + ' ₽'}
+
+    function render(){
+      const q = search.value.trim().toLowerCase();
+      const active = document.querySelector('.cat.active')?.dataset.cat || 'Все';
+      grid.innerHTML='';
+      const list = products.filter(p=>{
+        if(active!=='Все' && p.category!==active) return false;
+        if(!q) return true;
+        return (p.name + ' ' + (p.desc||'')).toLowerCase().includes(q);
+      });
+      if(list.length===0){grid.innerHTML='<div class="muted">Товары не найдены</div>';return}
+      list.forEach(p=>{
+        const node = document.createElement('article'); node.className='product';
+        node.innerHTML = `<img src="${p.img}" alt="${p.name}">
+<div class=\"pinfo\">
+  <h3>${p.name}</h3>
+  <div class=\"pmeta\">${p.category} · ${p.weight}</div>
+  <div class=\"pprice\">${formatPrice(p.price)}</div>
+</div>`;
+        node.addEventListener('click',()=>openDialog(p));
+        grid.appendChild(node);
+      })
+    }
+
+    // modal/dialog
+    const modal = document.getElementById('modal');
+    const backdrop = document.getElementById('backdrop');
+    const closeDialog = document.getElementById('closeDialog');
+    const dlgImg = document.getElementById('dlgImg');
+    const dlgTitle = document.getElementById('dlgTitle');
+    const dlgDesc = document.getElementById('dlgDesc');
+    const dlgMeta = document.getElementById('dlgMeta');
+    const dlgPrice = document.getElementById('dlgPrice');
+    const dlgOrder = document.getElementById('dlgOrder');
+
+    function openDialog(p){
+      modal.setAttribute('aria-hidden','false');
+      dlgImg.src = p.img;
+      dlgTitle.textContent = p.name;
+      dlgDesc.textContent = p.desc;
+      dlgMeta.innerHTML = '';
+      const li1 = document.createElement('li'); li1.textContent = 'Категория: ' + p.category; dlgMeta.appendChild(li1);
+      const li2 = document.createElement('li'); li2.textContent = 'Вес: ' + (p.weight||'—'); dlgMeta.appendChild(li2);
+      dlgPrice.textContent = formatPrice(p.price);
+      // Ссылка для заказа — по умолчанию открывает чат с ботом. Замени YourBotUsername в href на своего бота.
+      dlgOrder.href = 'tg://resolve?domain=YourBotUsername&start=' + encodeURIComponent(p.id);
+
+      // Telegram WebApp safe calls
+      try{ if(window.Telegram && window.Telegram.WebApp){const tg=window.Telegram.WebApp; tg.ready(); tg.expand(); tg.disableVerticalSwipes();}}catch(e){}
+    }
+
+    function closeDialogFn(){ modal.setAttribute('aria-hidden','true'); }
+    backdrop.addEventListener('click',closeDialogFn);
+    closeDialog.addEventListener('click',closeDialogFn);
+
+    search.addEventListener('input',render);
+
+    // init
+    initCats(); render();
+
+    // keep WebApp open
+    try{ if(window.Telegram && window.Telegram.WebApp){const tg=window.Telegram.WebApp; tg.ready(); tg.expand(); tg.disableVerticalSwipes();}}catch(e){}
+
+    // --- How to edit: ---
+    // Редактировать товары — в массиве `products` выше. Для массового обновления можно подключить products.json или реализовать админ-страницу.
+  </script>
 </body>
 </html>
